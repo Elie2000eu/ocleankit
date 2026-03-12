@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Clean Kit">
+<title>Clean Kit</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { width: 100%; overflow-x: hidden; }
+  body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    min-height: 100vh;
+    background: #f5f5f0;
+    font-family: 'Courier New', monospace;
+    color: #1a1a1a;
+    overscroll-behavior-y: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  :root {
+    --green: #16a34a;
+    --green-light: rgba(22,163,74,0.1);
+    --orange: #ea580c;
+    --orange-light: rgba(234,88,12,0.1);
+  }
+
+  #header {
+    background: #fff;
+    border-bottom: 1px solid #e5e5e0;
+    padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    width: 100%;
+  }
+  .logo { font-size: 16px; font-weight: 900; letter-spacing: 0.15em; color: var(--green); }
+  .logo-sub { font-size: 7px; color: #a3a3a3; letter-spacing: 0.18em; margin-top: 2px; }
+  .counters { display: flex; gap: 12px; align-items: center; }
+  .counter { text-align: center; }
+  .counter-num { font-size: 16px; font-weight: 700; }
+  .counter-label { font-size: 7px; color: #a3a3a3; letter-spacing: 0.08em; }
+  .divider { width: 1px; height: 22px; background: #e5e5e0; }
+  #save-feedback { font-size: 8px; color: var(--green); letter-spacing: 0.06em; opacity: 0; transition: opacity 0.3s; margin-left: 4px; }
+  #save-feedback.show { opacity: 1; }
+
+  #filter-bar {
+    background: #fff;
+    padding: 10px 16px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    border-bottom: 1px solid #e5e5e0;
+    width: 100%;
+  }
+  #filter-bar::-webkit-scrollbar { display: none; }
+  .filter-btn {
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid #d4d4d0;
+    background: transparent;
+    color: #737373;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .filter-btn.active {
+    border-color: var(--green);
+    background: var(--green-light);
+    color: var(--green);
+  }
+  #add-btn {
+    margin-left: auto;
+    padding: 5px 13px;
+    border-radius: 20px;
+    border: 1px solid #d4d4d0;
+    background: transparent;
+    color: #1a1a1a;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  #add-form {
+    display: none;
+    margin: 12px 16px;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid #e5e5e0;
+    border-radius: 12px;
+  }
+  #add-form.open { display: block; }
+  #add-form input, #add-form select {
+    width: 100%;
+    background: #f5f5f0;
+    border: 1px solid #e5e5e0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #1a1a1a;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    margin-bottom: 10px;
+    -webkit-user-select: text;
+    user-select: text;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .emoji-grid { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .emoji-opt {
+    font-size: 20px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #f5f5f0;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+  }
+  .emoji-opt.selected {
+    background: var(--green-light);
+    border-color: var(--green);
+  }
+  #save-item-btn {
+    width: 100%;
+    padding: 11px;
+    border-radius: 8px;
+    border: none;
+    background: var(--green);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .form-label { font-size: 9px; color: #a3a3a3; letter-spacing: 0.1em; margin-bottom: 5px; }
+
+  #zones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px 16px 100px;
+    width: 100%;
+  }
+  .zone {
+    border-radius: 14px;
+    padding: 12px;
+    min-height: 300px;
+    transition: background 0.2s, border-color 0.2s;
+    border: 2px dashed;
+    min-width: 0;
+  }
+  #zone-clean { background: #fff; border-color: rgba(22,163,74,0.25); }
+  #zone-clean.dragover { background: var(--green-light); border-color: var(--green); }
+  #zone-dirty { background: #fff; border-color: rgba(234,88,12,0.25); }
+  #zone-dirty.dragover { background: var(--orange-light); border-color: var(--orange); }
+  .zone-header { margin-bottom: 10px; }
+  .zone-icon { font-size: 16px; }
+  .zone-title { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; margin-top: 3px; }
+  .zone-hint { font-size: 7px; color: #a3a3a3; margin-top: 2px; }
+  #zone-clean .zone-title { color: var(--green); }
+  #zone-dirty .zone-title { color: var(--orange); }
+  .zone-empty { color: #d4d4d0; font-size: 10px; text-align: center; padding: 20px 0; }
+
+  .card {
+    padding: 8px 7px;
+    margin-bottom: 6px;
+    background: #f5f5f0;
+    border: 1px solid #e5e5e0;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+    cursor: grab;
+    min-width: 0;
+  }
+  .card.dragging { opacity: 0.25; }
+  .card-emoji { font-size: 15px; flex-shrink: 0; }
+  .card-info { flex: 1; min-width: 0; overflow: hidden; }
+  .card-name { font-size: 10px; font-weight: 600; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { font-size: 7px; color: #a3a3a3; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-delete { font-size: 9px; color: #d4d4d0; background: none; border: none; cursor: pointer; padding: 3px; flex-shrink: 0; font-family: inherit; line-height: 1; }
+
+  #wash-all-btn {
+    margin-top: 10px;
+    width: 100%;
+    padding: 9px;
+    background: var(--orange-light);
+    border: 1px solid rgba(234,88,12,0.3);
+    border-radius: 8px;
+    color: var(--orange);
+    font-size: 8px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: inherit;
+    display: none;
+  }
+
+  #ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    background: rgba(22,163,74,0.12);
+    border: 2px solid var(--green);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 18px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 6px 20px rgba(22,163,74,0.15);
+    transform: rotate(-2deg) scale(1.05);
+  }
+  #ghost-label { font-size: 10px; color: var(--green); font-family: 'Courier New', monospace; }
+
+  #hint { text-align: center; padding: 12px 0 4px; font-size: 7px; color: #d4d4d0; letter-spacing: 0.1em; }
+</style>
+</head>
+<body>
+
+<div id="ghost"><span id="ghost-emoji"></span><span id="ghost-label"></span></div>
+
+<div id="header">
+  <div>
+    <div class="logo">CLEAN KIT</div>
+    <div class="logo-sub">SPORT-KLEIDUNGS TRACKER</div>
+  </div>
+  <div class="counters">
+    <div class="counter">
+      <div class="counter-num" id="clean-count" style="color:var(--green)">0</div>
+      <div class="counter-label">SAUBER</div>
+    </div>
+    <div class="divider"></div>
+    <div class="counter">
+      <div class="counter-num" id="dirty-count" style="color:var(--orange)">0</div>
+      <div class="counter-label">KORB</div>
+    </div>
+    <div id="save-feedback">✓</div>
+  </div>
+</div>
+
+<div id="filter-bar">
+  <button class="filter-btn active" data-cat="Alle">ALLE</button>
+  <button class="filter-btn" data-cat="Oberteil">OBERTEIL</button>
+  <button class="filter-btn" data-cat="Hose">HOSE</button>
+  <button class="filter-btn" data-cat="Bandagen">BANDAGEN</button>
+  <button id="add-btn">+ NEU</button>
+</div>
+
+<div id="add-form">
+  <div class="form-label">NAME</div>
+  <input type="text" id="new-name" placeholder="z.B. Lauf-Shirt">
+  <div class="form-label">EMOJI</div>
+  <div class="emoji-grid" id="emoji-grid"></div>
+  <div class="form-label">KATEGORIE</div>
+  <select id="new-category">
+    <option>Oberteil</option>
+    <option>Hose</option>
+    <option>Bandagen</option>
+  </select>
+  <button id="save-item-btn">SPEICHERN ✓</button>
+</div>
+
+<div id="zones">
+  <div class="zone" id="zone-clean">
+    <div class="zone-header">
+      <div class="zone-icon">✅</div>
+      <div class="zone-title">SAUBER</div>
+      <div class="zone-hint">→ in Korb</div>
+    </div>
+    <div id="clean-list"></div>
+  </div>
+  <div class="zone" id="zone-dirty">
+    <div class="zone-header">
+      <div class="zone-icon">🧺</div>
+      <div class="zone-title">WÄSCHEKORB</div>
+      <div class="zone-hint">← zurück</div>
+    </div>
+    <div id="dirty-list"></div>
+    <button id="wash-all-btn">🫧 ALLES GEWASCHEN</button>
+  </div>
+</div>
+<div id="hint">HALTEN → ZIEHEN → LOSLASSEN</div>
+
+<script>
+const EMOJIS = ["👕","🩱","🧥","🩲","🧦","🎽","👟","🧤","🩴","🏃","🎒","🧣"];
+const DEFAULT_ITEMS = [
+  {id:1,name:"Lauf-Shirt",emoji:"👕",category:"Oberteil"},
+  {id:2,name:"Sporthose",emoji:"🩲",category:"Hose"},
+  {id:3,name:"Handgelenksbandage",emoji:"🧤",category:"Bandagen"},
+  {id:4,name:"Sport-BH",emoji:"🩱",category:"Oberteil"},
+  {id:5,name:"Trainingsjacke",emoji:"🧥",category:"Oberteil"},
+  {id:6,name:"Gym-Shirt",emoji:"👕",category:"Oberteil"},
+];
+
+let state = { clean: [], dirty: [] };
+let activeFilter = "Alle";
+let selectedEmoji = "👕";
+let touchDrag = null;
+
+function save() {
+  try { localStorage.setItem("cleankit_v1", JSON.stringify(state)); } catch(e){}
+  const fb = document.getElementById("save-feedback");
+  fb.classList.add("show");
+  setTimeout(() => fb.classList.remove("show"), 1400);
+}
+function load() {
+  try {
+    const d = localStorage.getItem("cleankit_v1");
+    if (d) { state = JSON.parse(d); return; }
+  } catch(e){}
+  state = { clean: [...DEFAULT_ITEMS], dirty: [] };
+}
+
+function timeSince(iso) {
+  if (!iso) return "";
+  const mins = Math.floor((Date.now() - new Date(iso)) / 60000);
+  if (mins < 1) return "gerade";
+  if (mins < 60) return `${mins}m`;
+  if (mins < 1440) return `${Math.floor(mins/60)}h`;
+  return `${Math.floor(mins/1440)}t`;
+}
+
+function makeCard(item, zone) {
+  const div = document.createElement("div");
+  div.className = "card";
+  div.dataset.id = item.id;
+  div.dataset.zone = zone;
+  const ts = timeSince(item.dirtyAt);
+  div.innerHTML = `
+    <div class="card-emoji">${item.emoji}</div>
+    <div class="card-info">
+      <div class="card-name">${item.name}</div>
+      <div class="card-meta">${item.category}${ts ? " · "+ts : ""}</div>
+    </div>
+    <button class="card-delete" data-id="${item.id}" data-zone="${zone}">✕</button>
+  `;
+  div.addEventListener("touchstart", onTouchStart, {passive:false});
+  return div;
+}
+
+function render() {
+  const cleanList = document.getElementById("clean-list");
+  const dirtyList = document.getElementById("dirty-list");
+  cleanList.innerHTML = "";
+  dirtyList.innerHTML = "";
+  const filtered = activeFilter === "Alle" ? state.clean : state.clean.filter(i => i.category === activeFilter);
+  if (filtered.length === 0) cleanList.innerHTML = '<div class="zone-empty">Leer</div>';
+  filtered.forEach(item => cleanList.appendChild(makeCard(item, "clean")));
+  if (state.dirty.length === 0) dirtyList.innerHTML = '<div class="zone-empty">Leer 👍</div>';
+  state.dirty.forEach(item => dirtyList.appendChild(makeCard(item, "dirty")));
+  document.getElementById("clean-count").textContent = state.clean.length;
+  document.getElementById("dirty-count").textContent = state.dirty.length;
+  document.getElementById("wash-all-btn").style.display = state.dirty.length > 0 ? "block" : "none";
+}
+
+function moveItem(id, from, to) {
+  id = parseInt(id);
+  if (from === "clean" && to === "dirty") {
+    const item = state.clean.find(i => i.id === id);
+    if (!item) return;
+    state.clean = state.clean.filter(i => i.id !== id);
+    state.dirty.push({...item, dirtyAt: new Date().toISOString()});
+  } else if (from === "dirty" && to === "clean") {
+    const item = state.dirty.find(i => i.id === id);
+    if (!item) return;
+    state.dirty = state.dirty.filter(i => i.id !== id);
+    state.clean.push({...item, dirtyAt: undefined});
+  }
+  save(); render();
+}
+
+const ghost = document.getElementById("ghost");
+const ghostEmoji = document.getElementById("ghost-emoji");
+const ghostLabel = document.getElementById("ghost-label");
+
+function getZoneAtPoint(x, y) {
+  const cleanRect = document.getElementById("zone-clean").getBoundingClientRect();
+  const dirtyRect = document.getElementById("zone-dirty").getBoundingClientRect();
+  if (x >= cleanRect.left && x <= cleanRect.right && y >= cleanRect.top && y <= cleanRect.bottom) return "clean";
+  if (x >= dirtyRect.left && x <= dirtyRect.right && y >= dirtyRect.top && y <= dirtyRect.bottom) return "dirty";
+  return null;
+}
+
+function onTouchStart(e) {
+  const card = e.currentTarget;
+  const id = card.dataset.id;
+  const zone = card.dataset.zone;
+  const allItems = [...state.clean, ...state.dirty];
+  const item = allItems.find(i => i.id === parseInt(id));
+  if (!item) return;
+  const startX = e.touches[0].clientX;
+  const startY = e.touches[0].clientY;
+  touchDrag = { id, zone, item, started: false };
+
+  function onMove(ev) {
+    ev.preventDefault();
+    const t = ev.touches[0];
+    const dx = Math.abs(t.clientX - startX);
+    const dy = Math.abs(t.clientY - startY);
+    if (!touchDrag.started && (dx > 6 || dy > 6)) {
+      touchDrag.started = true;
+      card.classList.add("dragging");
+      ghost.style.display = "flex";
+      ghostEmoji.textContent = item.emoji;
+      ghostLabel.textContent = item.name;
+    }
+    if (touchDrag.started) {
+      ghost.style.left = (t.clientX - 80) + "px";
+      ghost.style.top = (t.clientY - 30) + "px";
+      const overZone = getZoneAtPoint(t.clientX, t.clientY);
+      document.getElementById("zone-clean").classList.toggle("dragover", overZone === "clean");
+      document.getElementById("zone-dirty").classList.toggle("dragover", overZone === "dirty");
+    }
+  }
+
+  function onEnd(ev) {
+    document.removeEventListener("touchmove", onMove);
+    document.removeEventListener("touchend", onEnd);
+    card.classList.remove("dragging");
+    ghost.style.display = "none";
+    document.getElementById("zone-clean").classList.remove("dragover");
+    document.getElementById("zone-dirty").classList.remove("dragover");
+    if (touchDrag && touchDrag.started) {
+      const t = ev.changedTouches[0];
+      const toZone = getZoneAtPoint(t.clientX, t.clientY);
+      if (toZone && toZone !== touchDrag.zone) moveItem(touchDrag.id, touchDrag.zone, toZone);
+    }
+    touchDrag = null;
+  }
+
+  document.addEventListener("touchmove", onMove, {passive: false});
+  document.addEventListener("touchend", onEnd);
+}
+
+document.addEventListener("click", e => {
+  if (e.target.classList.contains("card-delete")) {
+    const id = parseInt(e.target.dataset.id);
+    const zone = e.target.dataset.zone;
+    if (zone === "clean") state.clean = state.clean.filter(i => i.id !== id);
+    else state.dirty = state.dirty.filter(i => i.id !== id);
+    save(); render();
+  }
+});
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeFilter = btn.dataset.cat;
+    render();
+  });
+});
+
+const emojiGrid = document.getElementById("emoji-grid");
+EMOJIS.forEach(em => {
+  const btn = document.createElement("button");
+  btn.className = "emoji-opt" + (em === "👕" ? " selected" : "");
+  btn.textContent = em;
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".emoji-opt").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    selectedEmoji = em;
+  });
+  emojiGrid.appendChild(btn);
+});
+
+document.getElementById("add-btn").addEventListener("click", () => {
+  document.getElementById("add-form").classList.toggle("open");
+});
+
+document.getElementById("save-item-btn").addEventListener("click", () => {
+  const name = document.getElementById("new-name").value.trim();
+  if (!name) return;
+  const cat = document.getElementById("new-category").value;
+  state.clean.push({ id: Date.now(), name, emoji: selectedEmoji, category: cat });
+  document.getElementById("new-name").value = "";
+  document.getElementById("add-form").classList.remove("open");
+  save(); render();
+});
+
+document.getElementById("wash-all-btn").addEventListener("click", () => {
+  state.clean = [...state.clean, ...state.dirty.map(i => ({...i, dirtyAt: undefined}))];
+  state.dirty = [];
+  save(); render();
+});
+
+load();
+render();
+</script>
+</body>
+</html>
